@@ -625,5 +625,7 @@ captured_at_utc,season,week,provider,eligible_pregame_rows,rows_captured,archive
 2026-12-06 22:58:18,2026,13,sleeper,73,70,10518,ok
 2026-12-06 23:39:49,2026,13,fantasy_model,73,73,10518,ok
 2026-12-06 23:39:49,2026,13,sleeper,73,70,10518,ok
-2026-12-07T01:30:45Z,2026,13,fantasy_model,37,37,10518,ok
-2026-12-07T01:30:45Z,2026,13,sleeper,37,35,10518,ok
+2026-12-07 01:30:45,2026,13,fantasy_model,37,37,10518,ok
+2026-12-07 01:30:45,2026,13,sleeper,37,35,10518,ok
+2026-12-07T01:52:44Z,2026,13,fantasy_model,37,37,10518,ok
+2026-12-07T01:52:44Z,2026,13,sleeper,37,35,10518,ok
