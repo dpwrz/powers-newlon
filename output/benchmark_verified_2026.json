@@ -2,10 +2,10 @@
   "season": 2026,
   "latest_week": 13,
   "scoring": "half_ppr",
-  "generated_at": "2026-12-09T00:54:03.904737+00:00",
+  "generated_at": "2026-12-10T05:10:21.796577+00:00",
   "source_sha256": {
-    "schedule": "adf4397745727465eba2af1aac2768eba0783e5afbd30d0b506126ff11c33162",
-    "stats": "9d026fb3d84408f4a8bbea568b323660ccc3dcb167f3b489a06f57d9a34a7094"
+    "schedule": "77209c0af490c0fc3933d0f8b6ec777582f93b41010e1935ec48e2533767a30e",
+    "stats": "2e17976b9d746e7b7dd1cebc8ccc2427bccc913ba988bd6d0570672c0d8a68a3"
   },
   "weeks": {
     "5": {
