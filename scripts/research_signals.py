@@ -77,6 +77,7 @@ def main():
                 ablations[group].append(float(np.mean(abs(ap-actual))-np.mean(abs(pred-actual))))
         if result:
             report['positions'][pos]={'metrics':{p:{**metrics(result,p),**decisions(result,p)} for p in ('baseline','boosted','forest','ensemble')},'permutation_mae_increase':{k:statistics.mean(v) for k,v in importance.items()},'ablation_mae_increase':{k:statistics.mean(v) for k,v in ablations.items()},'interval_coverage':statistics.mean(r['lo']<=r['actual']<=r['hi'] for r in result),'interval_width':statistics.mean(r['hi']-r['lo'] for r in result)}
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT/'research_signals_2026.json').write_text(json.dumps(report,indent=2,allow_nan=False))
     print(json.dumps(report,indent=2,allow_nan=False))
 if __name__=='__main__':main()
