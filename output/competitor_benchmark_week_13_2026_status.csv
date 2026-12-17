@@ -1,0 +1,5 @@
+season,week,provider,status,provider_rows,matched_rows,model_rows,data_quality,message,fetched_at_utc
+2026,13,sleeper,ok,488,279,282,frozen_pregame_archive,488 frozen pregame rows from benchmark archive,2026-12-08T22:34:10.094163+00:00
+2026,13,espn,ok,766,281,282,historical_endpoint_backfill_not_contemporaneous_capture,766 projected rows,2026-12-08T22:34:10.099325+00:00
+2026,13,fantasypros,not_run_requires_api_key_or_authorized_snapshot,0,0,282,not_available,No FantasyPros API key/authorized Week snapshot configured; no values inferred.,2026-12-08T22:34:10.101773+00:00
+2026,13,walterpicks,not_run_no_supported_feed,0,0,282,not_available,No supported authorized projection feed configured; no values inferred.,2026-12-08T22:34:10.101779+00:00
