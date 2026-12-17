@@ -580,6 +580,7 @@ readr::write_csv(week_now, paste0("output/week_", current_week, "_rankings.csv")
 # opinion changed during the season. Historical snapshots are never model
 # features; they are audit/display data only.
 if (isTRUE(WEEKLY_23_SAVE_PROJECTION_HISTORY) && nrow(week_now) > 0) {
+  source("R/projection_history.R", local = TRUE)
   hist_path <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
   snap <- week_now |>
     dplyr::transmute(
@@ -588,8 +589,7 @@ if (isTRUE(WEEKLY_23_SAVE_PROJECTION_HISTORY) && nrow(week_now) > 0) {
       calibrated_matchup_delta_23, model_disagreement_23, historical_residual_correction_23,
       version_weight_21, version_weight_22, version_weight_23
     )
-  old_hist <- if (file.exists(hist_path)) tryCatch(readr::read_csv(hist_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
-  readr::write_csv(dplyr::bind_rows(old_hist, snap), hist_path)
+  append_projection_history(hist_path, snap)
 }
 
 ros <- future_pred |>

@@ -20,6 +20,7 @@ promotion <- readr::read_csv("output/weekly_2_3_2_promotion.csv", show_col_types
 res232 <- readr::read_csv("output/weekly_2_3_2_residual_pool.csv", show_col_types = FALSE, progress = FALSE)
 conf232 <- readr::read_csv("output/weekly_2_3_2_confidence_calibration.csv", show_col_types = FALSE, progress = FALSE)
 
+source("R/projection_history.R", local = TRUE)
 hist_path <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
 # Prefer the compact frozen pregame archive when it exists. This makes live PID
 # feedback persistent in GitHub Actions without committing the much larger full
@@ -44,10 +45,10 @@ if (file.exists(pregame_path232)) {
       )
     cat("[2.3.2 LIVE] PID feedback history: frozen pregame archive (", nrow(hist), " rows).\n", sep = "")
   } else {
-    hist <- if (file.exists(hist_path)) tryCatch(readr::read_csv(hist_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
+    hist <- read_projection_history(hist_path)
   }
 } else {
-  hist <- if (file.exists(hist_path)) tryCatch(readr::read_csv(hist_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
+  hist <- read_projection_history(hist_path)
 }
 actual232 <- current_weekly
 if (nrow(actual232) > 0 && !"actual_fppg" %in% names(actual232)) actual232$actual_fppg <- actual232$weekly_fppg
@@ -175,8 +176,7 @@ if (nrow(week_now) > 0) {
     calibrated_matchup_delta_23, model_disagreement_23,
     version_weight_21, version_weight_22, version_weight_23
   )
-  old_hist <- if (file.exists(hist_path)) tryCatch(readr::read_csv(hist_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
-  readr::write_csv(dplyr::bind_rows(old_hist, snap), hist_path)
+  append_projection_history(hist_path, snap)
 }
 
 ros <- future_pred |>

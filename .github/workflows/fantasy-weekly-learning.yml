@@ -139,6 +139,7 @@ jobs:
           git add -f output/weekly_3_2_refresh_manifest.csv 2>/dev/null || true
           git add -f output/weekly_3_1_live_*.csv 2>/dev/null || true
           git add -f output/weekly_3_1_live_quality_report.txt 2>/dev/null || true
+          if [[ -d output/projection_history_2026 ]]; then git add -f output/projection_history_2026/; fi
           git add -f output/pregame_feature_history_*.csv 2>/dev/null || true
           git add -f output/weekly_*_projections.csv 2>/dev/null || true
           git add -f output/week_*_rankings.csv 2>/dev/null || true

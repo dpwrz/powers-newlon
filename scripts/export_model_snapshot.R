@@ -69,7 +69,8 @@ live_position_file <- first_existing(c(file.path(out,paste0("live_accuracy_weekl
 live_cumulative_file <- first_existing(c(file.path(out,paste0("live_accuracy_cumulative_position_", 2026, ".csv"))))
 live_overall_file <- first_existing(c(file.path(out,paste0("live_accuracy_cumulative_summary_", 2026, ".csv"))))
 live_misses_file <- first_existing(c(file.path(out,paste0("live_accuracy_biggest_misses_", 2026, ".csv"))))
-live_refresh_file <- first_existing(c(file.path(root,"data","state",paste0("live_refresh_state_", 2026, ".json"))))
+live_refresh_file <- first_existing(file.path(root, "data", "state",
+  c("live_refresh_state_3_1_2026.json", "live_refresh_state_2026.json")))
 
 weekly <- read_optional(weekly_file)
 season <- read_optional(season_file)
