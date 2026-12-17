@@ -1,11 +1,11 @@
 FANTASY MODEL 3.1 - GUARDED WEEKLY LEARNING
-Generated: 2026-10-29 00:58:04 +0000
-Completed through Week: 7
+Generated: 2026-12-17 01:32:39 +0000
+Completed through Week: 14
 Immutable historical rows: 34919
-Append-only current-season rows: 2395
+Append-only current-season rows: 4672
 
 POSITION GATES
-QB | KEEP INCUMBENT | live OOF n=204 weeks=6 | all MAE gain -0.01% | starter MAE gain -0.32% | week win 50.0% | bootstrap 0.003 | all_MAE;starter_MAE;paired_confidence
-RB | PROMOTE | live OOF n=457 weeks=6 | all MAE gain 0.70% | starter MAE gain 0.17% | week win 83.3% | bootstrap 0.682 | all gates passed
-WR | PROMOTE | live OOF n=774 weeks=6 | all MAE gain 0.81% | starter MAE gain 0.32% | week win 83.3% | bootstrap 0.741 | all gates passed
-TE | PROMOTE | live OOF n=443 weeks=6 | all MAE gain 1.08% | starter MAE gain 0.74% | week win 100.0% | bootstrap 0.921 | all gates passed
+QB | PROMOTE | live OOF n=437 weeks=13 | all MAE gain 0.39% | starter MAE gain 0.12% | week win 69.2% | bootstrap 0.689 | all gates passed
+RB | PROMOTE | live OOF n=957 weeks=13 | all MAE gain 0.59% | starter MAE gain 0.22% | week win 84.6% | bootstrap 0.911 | all gates passed
+WR | PROMOTE | live OOF n=1586 weeks=13 | all MAE gain 0.63% | starter MAE gain 0.11% | week win 92.3% | bootstrap 0.643 | all gates passed
+TE | PROMOTE | live OOF n=933 weeks=13 | all MAE gain 1.19% | starter MAE gain 1.19% | week win 100.0% | bootstrap 0.999 | all gates passed
