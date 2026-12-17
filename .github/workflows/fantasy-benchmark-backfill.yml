@@ -8,30 +8,13 @@ on:
     paths:
       - 'R/benchmark_providers_31.R'
       - 'R/benchmark_archive_31.R'
-      - 'pipeline/29_capture_pregame_benchmarks_3_1.R'
       - 'pipeline/30_backfill_benchmark_providers_3_1.R'
       - 'runners/RUN_3_1_BENCHMARK_BACKFILL.R'
       - 'tests/TEST_3_1_BENCHMARK_ARCHIVE.R'
       - '.github/workflows/fantasy-benchmark-backfill.yml'
-  push:
-    branches:
-      - main
-    paths:
-      - 'R/benchmark_providers_31.R'
-      - 'R/benchmark_archive_31.R'
-      - 'pipeline/30_backfill_benchmark_providers_3_1.R'
-      - 'runners/RUN_3_1_BENCHMARK_BACKFILL.R'
-      - '.github/workflows/fantasy-benchmark-backfill.yml'
-  schedule:
-    # Tuesday after the NFL week is complete. 12:00 UTC is 8 AM EDT / 7 AM EST.
-    - cron: '0 12 * * 2'
 
 permissions:
-  contents: write
-
-concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('fantasy-benchmark-pr-{0}', github.event.pull_request.number) || 'fantasy-model-production-state' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  contents: read
 
 jobs:
   backfill:
@@ -66,31 +49,16 @@ jobs:
       - name: Check benchmark integrity
         run: Rscript tests/TEST_3_1_BENCHMARK_ARCHIVE.R
 
-      - name: Backfill completed-week providers
+      - name: Verify frozen common-cohort scoring
+        run: Rscript pipeline/30_backfill_benchmark_providers_3_1.R
+
+      - name: Collect historical Sleeper observations separately
+        if: github.event_name == 'workflow_dispatch'
         run: Rscript runners/RUN_3_1_BENCHMARK_BACKFILL.R
 
-      - name: Commit benchmark backfill state
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          find output -maxdepth 1 -type f -name 'benchmark_*.csv' -print0 \
-            | xargs -0 -r git add -f --
-
-          if git diff --cached --quiet; then
-            echo "No benchmark backfill changes to commit."
-            exit 0
-          fi
-
-          git commit -m "Backfill completed-week benchmark providers"
-
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git stash push --include-untracked -m "benchmark-backfill-runtime-leftovers"
-          fi
-
-          git fetch origin "${GITHUB_REF_NAME}"
-          git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: benchmark-research
+          path: output/benchmark-research/
+          if-no-files-found: error

@@ -15,4 +15,5 @@ find_project_root31_backfill <- function(start = getwd()) {
 root <- find_project_root31_backfill()
 setwd(root)
 Sys.setenv(FM_RELEASE_VERSION = Sys.getenv("FM_RELEASE_VERSION", unset = "3.1"))
+Sys.setenv(FM_RESEARCH_BACKFILL = "true")
 source("pipeline/30_backfill_benchmark_providers_3_1.R")

@@ -26,3 +26,4 @@ tmp/
 temp/
 .DS_Store
 Thumbs.db
+/output/benchmark-research/
