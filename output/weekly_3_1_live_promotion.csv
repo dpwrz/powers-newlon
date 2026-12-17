@@ -1,0 +1,5 @@
+position,promoted,n,weeks,starter_n,all_mae_gain_pct,starter_mae_gain_pct,week_win_rate,bootstrap_p_improves,failed_checks,evaluated_through_week,historical_rows,live_rows,deployed_alpha
+QB,FALSE,204,6,84,-0.012488854577446223,-0.32469476346588755,0.5,0.003,all_MAE;starter_MAE;paired_confidence,7,3901,242,0.15
+RB,TRUE,457,6,127,0.6974166657364376,0.16959736088211286,0.8333333333333334,0.682,,7,9159,605,0.2
+WR,TRUE,774,6,76,0.8101767695726405,0.3165192270928736,0.8333333333333334,0.741,,7,14603,1004,0.25
+TE,TRUE,443,6,72,1.0794348144409236,0.7361354481540033,1,0.921,,7,7256,544,0.15

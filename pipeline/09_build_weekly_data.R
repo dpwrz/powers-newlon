@@ -10,14 +10,36 @@ dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
 dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
 dir.create("output", recursive = TRUE, showWarnings = FALSE)
 
+weekly_build_end <- suppressWarnings(as.integer(Sys.getenv("FM_WEEKLY_DATA_END", unset = as.character(TRAIN_END))))
+if (!is.finite(weekly_build_end)) weekly_build_end <- TRAIN_END
+weekly_build_end <- min(CURRENT_SEASON, max(WEEKLY_TRAIN_START, weekly_build_end))
+weekly_learning_mode <- tolower(Sys.getenv("FM_WEEKLY_LEARNING_MODE", unset = "false")) %in% c("1","true","t","yes","y")
+weekly_learning_output <- Sys.getenv(
+  "FM_WEEKLY_DATA_OUTPUT",
+  unset = file.path("data","processed",paste0("weekly_model_table_3_1_through_", weekly_build_end, ".csv"))
+)
+weekly_raw_suffix <- if (weekly_learning_mode) paste0("_learning_through_", weekly_build_end) else ""
+weekly_player_raw_path <- if (weekly_learning_mode) {
+  file.path("data","raw",paste0("player_weekly_stats", weekly_raw_suffix, ".csv"))
+} else "data/raw/player_weekly_stats.csv"
+weekly_schedule_raw_path <- if (weekly_learning_mode) {
+  file.path("data","raw",paste0("schedules_weekly_model", weekly_raw_suffix, ".csv"))
+} else "data/raw/schedules_weekly_model.csv"
+weekly_snap_raw_path <- if (weekly_learning_mode) {
+  file.path("data","raw",paste0("snap_counts_weekly_model", weekly_raw_suffix, ".csv"))
+} else "data/raw/snap_counts_weekly_model.csv"
+weekly_ngs_raw_path <- if (weekly_learning_mode) {
+  file.path("data","raw",paste0("ngs_weekly_model_2_2", weekly_raw_suffix, ".csv"))
+} else "data/raw/ngs_weekly_model_2_2.csv"
+
 if (!file.exists("data/raw/weekly_defense_context_raw.csv")) {
   stop("Missing weekly PBP defense store. Run source(\"pipeline/BUILD_WEEKLY_DEFENSE_CONTEXT.R\") once first.")
 }
 
-hist_seasons <- WEEKLY_TRAIN_START:TRAIN_END
+hist_seasons <- WEEKLY_TRAIN_START:weekly_build_end
 cat("[2.3 WEEKLY DATA] Loading player-week stats: ", min(hist_seasons), "-", max(hist_seasons), "\n", sep = "")
 weekly_raw <- nflreadr::load_player_stats(seasons = hist_seasons, summary_level = "week")
-readr::write_csv(weekly_raw, "data/raw/player_weekly_stats.csv")
+readr::write_csv(weekly_raw, weekly_player_raw_path)
 weekly <- normalize_weekly_stats21(weekly_raw)
 # Standardized fields used by 2.2 rate shrinkage. nflverse names QB interceptions
 # passing_interceptions in current player-week files.
@@ -41,7 +63,7 @@ if (nrow(weekly) == 0) stop("No historical weekly player stats were loaded.")
 
 cat("[2.3 WEEKLY DATA] Loading schedules through ", CURRENT_SEASON, "...\n", sep = "")
 schedules <- nflreadr::load_schedules(seasons = WEEKLY_TRAIN_START:CURRENT_SEASON)
-readr::write_csv(schedules, "data/raw/schedules_weekly_model.csv")
+readr::write_csv(schedules, weekly_schedule_raw_path)
 team_schedule <- schedule_team_rows21(schedules)
 
 cat("[2.3 WEEKLY DATA] Loading historical injury reports where available...\n")
@@ -86,7 +108,7 @@ if (nrow(snap_raw) > 0) {
     # PFR usually stores pct as 0-1, but normalize defensively if a source version uses 0-100.
     snap_week$offense_pct <- ifelse(snap_week$offense_pct > 1.5, snap_week$offense_pct / 100, snap_week$offense_pct)
     weekly <- weekly |> dplyr::left_join(snap_week, by = c("season", "week", "player_id"))
-    readr::write_csv(snap_week, "data/raw/snap_counts_weekly_model.csv")
+    readr::write_csv(snap_week, weekly_snap_raw_path)
     rm(player_ids, id_map, snap_week)
   } else {
     weekly$offense_snaps <- NA_real_; weekly$offense_pct <- NA_real_
@@ -179,7 +201,7 @@ if (isTRUE(WEEKLY_22_USE_NGS)) {
     )
     ngs_week <- ngs_week |> dplyr::distinct(season, week, player_id, .keep_all = TRUE)
     weekly <- weekly |> dplyr::left_join(ngs_week, by = c("season", "week", "player_id"))
-    readr::write_csv(ngs_week, "data/raw/ngs_weekly_model_2_2.csv")
+    readr::write_csv(ngs_week, weekly_ngs_raw_path)
     cat("[2.2.2 NGS] Joined ", nrow(ngs_week), " normalized player-week NGS rows.\n", sep = "")
     rm(ngs_week, ngs_parts); invisible(gc(full = TRUE))
   } else {
@@ -241,6 +263,50 @@ prior_map <- season_features |>
     prior_interception_rate = wk_num(first_existing_col21(season_features, c("prior_interception_rate", "prior_int_rate"), 0.025))
   ) |>
   dplyr::distinct(player_id, season, .keep_all = TRUE)
+
+# Weekly-learning builds can extend into CURRENT_SEASON without touching the
+# historical season store. For the live season, use the season model projection
+# that existed before weekly outcomes, rather than reconstructing a prior from
+# current-week production.
+if (weekly_build_end >= CURRENT_SEASON) {
+  current_prior_path <- paste0("output/", CURRENT_SEASON, "_projections.csv")
+  if (file.exists(current_prior_path)) {
+    current_prior_raw <- tryCatch(
+      readr::read_csv(current_prior_path, show_col_types = FALSE, progress = FALSE),
+      error = function(e) data.frame()
+    )
+    if (nrow(current_prior_raw) && all(c("player_id","projected_fppg") %in% names(current_prior_raw))) {
+      for (nm in c(
+        "rec_prior_deep_target_rate","rec_prior_middle_target_rate","rec_prior_redzone_target_rate",
+        "prior_catch_rate","prior_yards_per_target","prior_yards_per_carry","prior_yards_per_attempt",
+        "prior_pass_td_rate","prior_rush_td_rate","prior_rec_td_rate","prior_interception_rate",
+        "is_rookie","age","experience"
+      )) current_prior_raw <- ensure_weekly_col21(current_prior_raw, nm, NA_real_)
+      cur_prior <- current_prior_raw |>
+        dplyr::transmute(
+          player_id = wk_chr(player_id), season = CURRENT_SEASON,
+          preseason_prior_fppg = pmax(0, wk_num(projected_fppg)),
+          weekly_is_rookie = wk_num(is_rookie), weekly_age = wk_num(age), weekly_experience = wk_num(experience),
+          preseason_deep_target_rate = wk_num(rec_prior_deep_target_rate),
+          preseason_middle_target_rate = wk_num(rec_prior_middle_target_rate),
+          preseason_redzone_target_rate = wk_num(rec_prior_redzone_target_rate),
+          prior_catch_rate = wk_num(prior_catch_rate),
+          prior_yards_per_target = wk_num(prior_yards_per_target),
+          prior_yards_per_carry = wk_num(prior_yards_per_carry),
+          prior_yards_per_attempt = wk_num(prior_yards_per_attempt),
+          prior_pass_td_rate = wk_num(prior_pass_td_rate),
+          prior_rush_td_rate = wk_num(prior_rush_td_rate),
+          prior_rec_td_rate = wk_num(prior_rec_td_rate),
+          prior_interception_rate = wk_num(prior_interception_rate)
+        ) |>
+        dplyr::filter(nzchar(player_id)) |>
+        dplyr::distinct(player_id, season, .keep_all = TRUE)
+      prior_map <- prior_map |>
+        dplyr::filter(season != CURRENT_SEASON) |>
+        dplyr::bind_rows(cur_prior)
+    }
+  }
+}
 # When available, use the season model's own honest OOF projection as the
 # historical preseason prior. This makes weekly backtests mirror the real 2.0 ->
 # 2.1 handoff rather than substituting last season's FPPG.
@@ -512,10 +578,17 @@ weekly <- weekly |>
   dplyr::filter(position %in% POSITIONS, is.finite(weekly_fppg), !is.na(opponent), opponent != "") |>
   dplyr::arrange(season, week, position, player_display_name)
 
-readr::write_csv(weekly, "data/processed/weekly_model_table_2_2.csv")
-readr::write_csv(weekly, "data/processed/weekly_model_table_2_3.csv")
-# Backward-compatible copy for the 2.1 app/research scripts.
-readr::write_csv(weekly, "data/processed/weekly_model_table_2_1.csv")
-readr::write_csv(def_pos_week, "data/processed/weekly_defense_position_results.csv")
+if (weekly_learning_mode) {
+  dir.create(dirname(weekly_learning_output), recursive = TRUE, showWarnings = FALSE)
+  readr::write_csv(weekly, weekly_learning_output)
+  cat("[3.1 WEEKLY LEARNING] Strict feature table written without replacing canonical history: ",
+      weekly_learning_output, "\n", sep = "")
+} else {
+  readr::write_csv(weekly, "data/processed/weekly_model_table_2_2.csv")
+  readr::write_csv(weekly, "data/processed/weekly_model_table_2_3.csv")
+  # Backward-compatible copy for the 2.1 app/research scripts.
+  readr::write_csv(weekly, "data/processed/weekly_model_table_2_1.csv")
+  readr::write_csv(def_pos_week, "data/processed/weekly_defense_position_results.csv")
+}
 cat("[2.3 WEEKLY DATA] 2.3-compatible feature table complete: ", nrow(weekly), " player-weeks.\n", sep = "")
 cat("[2.3 WEEKLY DATA] Seasons: ", min(weekly$season), "-", max(weekly$season), ".\n", sep = "")

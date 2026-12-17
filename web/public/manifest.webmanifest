@@ -1,0 +1,19 @@
+{
+  "name": "Powers-Newlon Fantasy Manager",
+  "short_name": "Powers-Newlon",
+  "description": "Independent fantasy football intelligence powered by the Powers-Newlon Model.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F3EE",
+  "theme_color": "#23463E",
+  "icons": [
+    {
+      "src": "/pn-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
