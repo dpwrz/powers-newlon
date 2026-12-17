@@ -95,3 +95,20 @@ FantasyData publishes weekly fantasy projections and offers data/API products. T
 3. Investigate ESPN as an experimental adapter without making it a required provider.
 4. Add FantasyData if its license permits benchmarking.
 5. Add FantasyPros only after obtaining permission appropriate to Fantasy Model's public/competitive use.
+
+## Research workflow
+
+Run `Rscript pipeline/30_backfill_benchmark_providers_3_1.R` from the repository root
+to score the verified season snapshot offline. Each player-week requires both
+pregame Half-PPR projections to agree with the verified matched file. Missing,
+late, duplicate or historical pairs are excluded. Compare the reported count
+against the snapshot before interpreting results.
+
+The manual **Fantasy Model 3.1 benchmark provider backfill** workflow or
+`Rscript runners/RUN_3_1_BENCHMARK_BACKFILL.R` also requests historical Sleeper
+data for weeks represented in that snapshot. These observations cannot establish
+what was available before kickoff. Only missing keys are exported separately.
+Research files stay in `output/benchmark-research/` or a workflow artifact.
+The workflow has read-only repository access and no schedule. Live capture
+and the verified publishing pipeline remain independent. Adding another source
+requires review under the provider rules above.

@@ -5,6 +5,7 @@
 source("config.R")
 ensure_packages(c("dplyr", "readr", "tibble", "tidyr", "purrr", "httr2", "jsonlite", "nflreadr"))
 source("R/benchmark_archive_31.R")
+source("R/benchmark_providers_31.R")
 
 stopifnot(abs(bench31_half_ppr_from_stats(list(pass_yd = 250, pass_td = 2, pass_int = 1, rush_yd = 20)) - 18) < 1e-8)
 
@@ -18,6 +19,47 @@ payload <- list(
 )
 sp <- bench31_normalize_sleeper_payload(payload, "WR")
 stopifnot(nrow(sp) == 1, sp$sleeper_id[[1]] == "1234", abs(sp$sleeper_projection[[1]] - 12.5) < 1e-8)
+
+pair_test <- tibble::tibble(
+  position = rep("RB", 4),
+  actual_points = c(20, 15, 10, 5),
+  model_projection = c(19, 14, 9, 6),
+  external_projection = c(18, 13, 12, 4),
+  external_provider_rank = c(1, 2, 3, 4)
+)
+pm <- bench31_pairwise_group(pair_test, "RB")
+stopifnot(
+  nrow(pm) == 1,
+  pm$n_common[[1]] == 4,
+  is.finite(pm$model_MAE[[1]]),
+  is.finite(pm$provider_MAE[[1]]),
+  is.finite(pm$model_rank_correlation[[1]]),
+  is.finite(pm$provider_rank_correlation[[1]])
+)
+
+metric_map_test <- tibble::tibble(
+  week = rep(2L, 4),
+  provider = rep("fantasy_model", 4),
+  scoring_id = rep("half_ppr", 4),
+  capture_mode = rep("live_pregame", 4),
+  position = rep("RB", 4),
+  projection = c(19, 14, 9, 6),
+  provider_rank = c(1, 2, 3, 4),
+  actual_points = c(20, 15, 10, 5),
+  effective_rank = c(1, 2, 3, 4),
+  actual_rank = c(1, 2, 3, 4)
+)
+mg <- bench31_map_metric_groups(
+  metric_map_test,
+  c("week", "provider", "scoring_id", "capture_mode", "position"),
+  bench31_metric_group
+)
+stopifnot(
+  nrow(mg) == 1,
+  all(c("week", "provider", "scoring_id", "capture_mode", "position", "MAE") %in% names(mg)),
+  mg$week[[1]] == 2L,
+  mg$position[[1]] == "RB"
+)
 
 urls <- bench31_sleeper_candidate_urls(2026, 3)
 stopifnot(
@@ -89,5 +131,33 @@ frozen <- existing
 frozen$player_id <- "already-frozen"
 combined <- bench31_update_archive(frozen, newer)
 stopifnot(nrow(combined) == 2, any(combined$player_id == "already-frozen"), any(combined$player_id == "future-player"))
+
+# A valid comparison needs both frozen projections on the verified cohort.
+matched <- tibble::tibble(week = 3L, id = "p", position = "WR", actual = 8,
+                          fantasy_model = 10, sleeper = 12)
+frozen <- tibble::tibble(
+  season = 2026L, week = 3L, player_id = "p", player_display_name = "Player",
+  position = "WR", provider = c("fantasy_model", "sleeper"), provider_rank = 1L,
+  projection = c(10, 12), scoring_id = "half_ppr", minutes_to_kickoff = 60,
+  captured_at_utc = "2026-09-27 16:00:00", kickoff_utc = "2026-09-27 17:00:00"
+)
+cohort <- function(x) bench31_verified_cohort(x, matched, 2026L)
+stopifnot(nrow(cohort(frozen)) == 2L)
+for (field in c("captured_at_utc", "scoring_id", "projection", "provider", "season")) {
+  bad <- frozen
+  bad[[field]][2] <- switch(field, captured_at_utc = "2026-09-27 17:00:00",
+                            scoring_id = "ppr", projection = 13, provider = "other",
+                            season = 2025L)
+  stopifnot(nrow(cohort(bad)) == 0L)
+}
+historical <- frozen[2, ]
+historical$capture_mode <- "historical_backfill"
+stopifnot(nrow(cohort(dplyr::bind_rows(frozen[1, ], historical))) == 0L)
+stopifnot(nrow(cohort(dplyr::bind_rows(frozen, frozen[2, ]))) == 0L)
+historical$projection <- 99
+kept <- bench31_append_missing_archive(frozen, historical)
+stopifnot(nrow(kept) == 2L, kept$projection[kept$provider == "sleeper"] == 12)
+added <- bench31_append_missing_archive(frozen[1, ], dplyr::bind_rows(historical, historical))
+stopifnot(nrow(added) == 2L, nrow(cohort(added)) == 0L)
 
 cat("Fantasy Model 3.1 benchmark archive integrity tests passed.\n")
