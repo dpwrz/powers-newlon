@@ -14,6 +14,7 @@ dir.create("output", recursive = TRUE, showWarnings = FALSE)
 score_live_accuracy25 <- function() {
   weekly_path <- paste0("output/weekly_", CURRENT_SEASON, "_projections.csv")
   archive_path <- paste0("output/pregame_projection_archive_", CURRENT_SEASON, ".csv")
+  source("R/projection_history.R", local = TRUE)
   history_path <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
   actual_cache <- paste0("data/raw/player_weekly_stats_", CURRENT_SEASON, ".csv")
 
@@ -134,11 +135,8 @@ score_live_accuracy25 <- function() {
   need_history_recovery <- !nrow(archive) ||
     (is.finite(recent_started_week) && !any(archive_weeks == recent_started_week, na.rm = TRUE))
 
-  if (need_history_recovery && file.exists(history_path) && nrow(schedule_team)) {
-    hist <- tryCatch(
-      readr::read_csv(history_path, show_col_types = FALSE, progress = FALSE),
-      error = function(e) data.frame()
-    )
+  if (need_history_recovery && nrow(schedule_team)) {
+    hist <- read_projection_history(history_path)
     if (nrow(hist) && all(c("week", "player_id", "projected_weekly_fppg") %in% names(hist))) {
       for (nm in c(
         "generated_at", "model_version", "player_display_name", "position",

@@ -154,6 +154,7 @@ readr::write_csv(week_now, paste0("output/week_", current_week, "_rankings.csv")
 
 # Add the signal/talent decomposition to the prospective history. This is the
 # evidence future versions can use after outcomes are observed.
+source("R/projection_history.R", local = TRUE)
 hist_path24 <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
 if (nrow(week_now)) {
   snap <- week_now |> dplyr::transmute(
@@ -164,22 +165,7 @@ if (nrow(week_now)) {
     talent_gap_weighted_24, archetype_24, model24_promoted, risk_score_24,
     weekly_floor, weekly_ceiling, projection_confidence, expected_abs_error,
     calibrated_matchup_delta_23, model_disagreement_23)
-  old <- if (file.exists(hist_path24)) tryCatch(readr::read_csv(hist_path24, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
-
-  # History files span multiple model generations. readr can infer a column such
-  # as model_version as numeric when all prior values look like 2.3/2.4, while
-  # the new snapshot intentionally stores versions as labels. Normalize the
-  # stable identity/label fields before row-binding so an old CSV can never
-  # break a new live projection run solely because of type inference.
-  history_character_cols24 <- c(
-    "generated_at", "model_version", "player_id", "player_display_name",
-    "position", "team", "opponent", "projection_confidence",
-    "locked_method_24"
-  )
-  for (nm in intersect(history_character_cols24, names(old))) old[[nm]] <- as.character(old[[nm]])
-  for (nm in intersect(history_character_cols24, names(snap))) snap[[nm]] <- as.character(snap[[nm]])
-
-  readr::write_csv(dplyr::bind_rows(old, snap), hist_path24)
+  append_projection_history(hist_path24, snap)
 }
 
 ros <- future_pred |>

@@ -36,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.ref }}
 
       - name: Set up R
         uses: r-lib/actions/setup-r@v2
@@ -79,7 +80,10 @@ jobs:
           ); for (f in files) { parse(file=f); cat("parsed ", f, "\n", sep="") }'
 
       - name: Run weekly learning safety tests
-        run: Rscript tests/TEST_3_1_WEEKLY_LEARNING.R
+        run: |
+          Rscript tests/TEST_3_1_WEEKLY_LEARNING.R
+          Rscript tests/TEST_SNAPSHOT_FRESHNESS.R
+          Rscript tests/TEST_PROJECTION_HISTORY.R
 
       - name: Train guarded weekly challengers and refresh production
         env:
@@ -132,13 +136,16 @@ jobs:
           git add -f data/processed/weekly_training_live_*.csv 2>/dev/null || true
           git add -f models/weekly_3_1_live_*.json 2>/dev/null || true
           git add -f models/weekly_3_1_live_*_meta.rds 2>/dev/null || true
+          mkdir -p models/archive/weekly_3_1_live
           find models/archive/weekly_3_1_live -type f -print0 2>/dev/null | xargs -0 -r git add -f --
           git add -f models/weekly_3_2_live_*.json 2>/dev/null || true
           git add -f models/weekly_3_2_live_*_meta.rds 2>/dev/null || true
+          mkdir -p models/archive/weekly_3_2_live
           find models/archive/weekly_3_2_live -type f -print0 2>/dev/null | xargs -0 -r git add -f --
           git add -f output/weekly_3_2_refresh_manifest.csv 2>/dev/null || true
           git add -f output/weekly_3_1_live_*.csv 2>/dev/null || true
           git add -f output/weekly_3_1_live_quality_report.txt 2>/dev/null || true
+          if [[ -d output/projection_history_2026 ]]; then git add -f output/projection_history_2026/; fi
           git add -f output/pregame_feature_history_*.csv 2>/dev/null || true
           git add -f output/weekly_*_projections.csv 2>/dev/null || true
           git add -f output/week_*_rankings.csv 2>/dev/null || true

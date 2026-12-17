@@ -125,6 +125,7 @@ if (any(!file.exists(req31))) {
   readr::write_csv(ros, paste0("output/rest_of_season_", CURRENT_SEASON, ".csv"))
 
   if (nrow(week_now)) {
+    source("R/projection_history.R", local = TRUE)
     hist_path <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
     snap <- week_now |>
       dplyr::transmute(
@@ -135,11 +136,7 @@ if (any(!file.exists(req31))) {
         adaptive_prior_weight_31, adaptive_prior_fppg_31, role_change_score_31,
         weekly_floor, weekly_ceiling, projection_confidence, expected_abs_error
       )
-    old <- if (file.exists(hist_path)) tryCatch(readr::read_csv(hist_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
-    char_cols <- c("generated_at","model_version","player_id","player_display_name","position","team","opponent","projection_confidence")
-    for (nm in intersect(char_cols, names(old))) old[[nm]] <- as.character(old[[nm]])
-    for (nm in intersect(char_cols, names(snap))) snap[[nm]] <- as.character(snap[[nm]])
-    readr::write_csv(dplyr::bind_rows(old, snap), hist_path)
+    append_projection_history(hist_path, snap)
   }
 
   # Preserve full safe feature snapshots for the current NFL week. This is an

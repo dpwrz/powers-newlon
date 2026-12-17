@@ -376,6 +376,7 @@ ros <- future_pred |>
 readr::write_csv(ros, paste0("output/rest_of_season_", CURRENT_SEASON, ".csv"))
 
 # Append an auditable snapshot of the new champion/challenger decomposition.
+source("R/projection_history.R", local = TRUE)
 hist_path25 <- paste0("output/projection_history_", CURRENT_SEASON, ".csv")
 if (nrow(week_now)) {
   snap <- week_now |> dplyr::transmute(
@@ -391,21 +392,7 @@ if (nrow(week_now)) {
     feedback_horizon_decay_25, feedback_post_projection_25,
     weekly_floor, weekly_ceiling, projection_confidence, expected_abs_error
   )
-  old <- if (file.exists(hist_path25)) tryCatch(readr::read_csv(hist_path25, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame()) else data.frame()
-
-  # Projection history is intentionally shared across model generations.
-  # Normalize label/identity columns before bind_rows() because readr may infer
-  # model_version as numeric from older files (for example 2.3) while 2.5 writes
-  # the version as a character label.
-  history_character_cols25 <- c(
-    "generated_at", "model_version", "player_id", "player_display_name",
-    "position", "team", "opponent", "projection_confidence",
-    "locked_method_24"
-  )
-  for (nm in intersect(history_character_cols25, names(old))) old[[nm]] <- as.character(old[[nm]])
-  for (nm in intersect(history_character_cols25, names(snap))) snap[[nm]] <- as.character(snap[[nm]])
-
-  readr::write_csv(dplyr::bind_rows(old, snap), hist_path25)
+  append_projection_history(hist_path25, snap)
 }
 
 cat("\n[2.5 LIVE] Guarded Model 2.5 projection complete.\n")

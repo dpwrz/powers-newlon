@@ -29,6 +29,16 @@ bad_exact <- transform(
 err <- try(fm31_append_training_history(out, bad_exact), silent = TRUE)
 stopifnot(inherits(err, "try-error"))
 
+valid_exact <- transform(bad_exact, pregame_captured_at = "2026-09-10T18:59:59Z")
+stopifnot(nrow(fm31_append_training_history(out, valid_exact)) == 3L)
+stopifnot(fm31_instant("2026-09-10 14:59:59 -0400") ==
+          fm31_instant("2026-09-10T18:59:59Z"))
+for (stamp in c("2026-09-10T19:00:00Z", "2026-09-10T15:01:00-04:00",
+                "2026-09-10", "bad", NA_character_)) {
+  check <- transform(bad_exact, pregame_captured_at = stamp)
+  stopifnot(inherits(try(fm31_append_training_history(out, check), silent = TRUE), "try-error"))
+}
+
 good <- do.call(rbind, lapply(1:4, function(w) {
   data.frame(
     season = 2026L, week = w,

@@ -64,7 +64,10 @@ run_auto_refresh31 <- function() {
 
   fp <- live31_state_fingerprints(stats, schedule)
   previous <- live25_read_json(state_path)
-  force <- live25_force_refresh()
+  source("R/snapshot_freshness.R", local = TRUE)
+  due <- projection_week_due(schedule)
+  snapshot_path <- "output/model_snapshot.json"
+  force <- live25_force_refresh() || !snapshot_current(live25_read_json(snapshot_path), due)
   change <- live31_classify_change(fp, previous, force)
   timer <- live31_timer_mark(timer, "classify_change")
 
@@ -142,14 +145,7 @@ run_auto_refresh31 <- function() {
   }
   timer <- live31_timer_mark(timer, "dynasty_if_needed")
 
-  projection_week <- NA_integer_
-  if (file.exists(weekly_path)) {
-    z <- tryCatch(readr::read_csv(weekly_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame())
-    if (nrow(z) && all(c("week","is_actual") %in% names(z))) {
-      ww <- wk31_num(z$week[wk31_num(z$is_actual, 0) == 0], NA_real_); ww <- ww[is.finite(ww)]
-      if (length(ww)) projection_week <- as.integer(min(ww))
-    }
-  }
+  projection_week <- projection_week_due(schedule)
 
   state <- list(
     generated_at = format(Sys.time(), tz = "UTC", usetz = TRUE), model_version = release_version,
@@ -170,6 +166,11 @@ run_auto_refresh31 <- function() {
     Sys.setenv(FANTASY_MODEL_ROOT = root, FANTASY_WEB_SNAPSHOT = file.path(root, "output", "model_snapshot.json"))
     source(exporter, local = new.env(parent = globalenv()))
   }
+  published <- live25_read_json(snapshot_path)
+  if (!snapshot_current(published, projection_week_due(schedule)))
+    stop("Refusing to publish stale projections or an empty roster")
+  cat("[3.1 AUTO] Verified snapshot for week", published$projection_week,
+      "generated", published$generated_at, "players", published$player_count, "\n")
   timer <- live31_timer_mark(timer, "export_web_snapshot")
 
   live25_append_log(log_path, data.frame(

@@ -4,6 +4,20 @@
 # Historical 2016-2025 training data remain untouched. Current-season rows are
 # appended to a separate ledger only after the corresponding NFL week is final.
 
+# Accept the UTC ledger format and the offset-bearing archive format.
+# Base R's inferred format can silently truncate an ISO timestamp to midnight.
+fm31_instant <- function(x) {
+  if (inherits(x, "POSIXt")) return(.POSIXct(as.numeric(as.POSIXct(x)), tz = "UTC"))
+  x <- trimws(as.character(x))
+  x <- sub("T", " ", x, fixed = TRUE)
+  x <- sub("Z$", "+0000", x)
+  x <- sub(" ([+-])", "\\1", x)
+  x <- sub("([+-][0-9]{2}):([0-9]{2})$", "\\1\\2", x)
+  valid <- grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?[+-][0-9]{4}$", x)
+  x[!valid] <- NA_character_
+  as.POSIXct(x, format = "%Y-%m-%d %H:%M:%OS%z", tz = "UTC")
+}
+
 fm31_history_key <- function(d, key = c("season","week","player_id","position")) {
   if (!nrow(d)) return(character())
   do.call(paste, c(lapply(d[key], as.character), sep = "|"))
@@ -28,8 +42,8 @@ fm31_append_training_history <- function(existing, incoming,
     if (!all(c("pregame_captured_at","kickoff_at") %in% names(incoming))) {
       stop("Exact pregame rows require capture and kickoff timestamps")
     }
-    cap <- suppressWarnings(as.POSIXct(incoming$pregame_captured_at[exact], tz = "UTC"))
-    kick <- suppressWarnings(as.POSIXct(incoming$kickoff_at[exact], tz = "UTC"))
+    cap <- fm31_instant(incoming$pregame_captured_at[exact])
+    kick <- fm31_instant(incoming$kickoff_at[exact])
     if (any(is.na(cap) | is.na(kick) | cap >= kick)) stop("Invalid pregame archive evidence")
   }
   if (any(reconstructed & !(incoming$leakage_audited %in% TRUE))) {
