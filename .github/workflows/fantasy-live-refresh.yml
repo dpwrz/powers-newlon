@@ -45,6 +45,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.ref }}
 
       - name: Set up R
         if: ${{ !inputs.skip_model_refresh }}
@@ -77,6 +78,7 @@ jobs:
         if: ${{ !inputs.skip_model_refresh }}
         run: |
           Rscript tests/TEST_PROJECTION_HISTORY.R
+          Rscript tests/TEST_SNAPSHOT_FRESHNESS.R
           Rscript tests/TEST_3_0_PRODUCTION.R
           Rscript tests/TEST_3_1_RUNTIME.R
           Rscript tests/TEST_3_1_BENCHMARK_ARCHIVE.R

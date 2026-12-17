@@ -196,7 +196,7 @@ if (file.exists(pregame_feature_path)) {
     pf$player_id <- as.character(pf$player_id)
     pf$position <- toupper(as.character(pf$position))
     pf$team <- as.character(pf$team)
-    pf$.captured <- suppressWarnings(as.POSIXct(pf$pregame_captured_at, tz = "UTC"))
+    pf$.captured <- fm31_instant(pf$pregame_captured_at)
     exact <- pf |>
       dplyr::filter(season == CURRENT_SEASON, week <= completed_through, position %in% POSITIONS) |>
       dplyr::inner_join(
@@ -207,7 +207,7 @@ if (file.exists(pregame_feature_path)) {
         game_final %in% TRUE,
         is.finite(as.numeric(.captured)),
         is.finite(as.numeric(kickoff_at)),
-        .captured < kickoff_at
+        as.numeric(.captured) < as.numeric(kickoff_at)
       ) |>
       dplyr::arrange(week, player_id, .captured) |>
       dplyr::group_by(season, week, player_id, position) |>
@@ -243,7 +243,10 @@ if (file.exists(pregame_feature_path)) {
 # 4) Append finalized observations to a separate immutable live ledger.
 # -------------------------------------------------------------------------
 existing_live <- if (file.exists(live_history_path)) {
-  tryCatch(readr::read_csv(live_history_path, show_col_types = FALSE, progress = FALSE), error = function(e) data.frame())
+  ledger <- readr::read_csv(live_history_path, show_col_types = FALSE, progress = FALSE,
+    guess_max = Inf, col_types = readr::cols(kickoff_at = "c", pregame_captured_at = "c"))
+  readr::stop_for_problems(ledger)
+  ledger
 } else data.frame()
 
 live_history <- fm31_append_training_history(existing_live, incoming)

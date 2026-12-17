@@ -121,6 +121,7 @@ if (!is.null(weekly) && nrow(weekly)) {
     sched <- read_optional(schedule_path)
     if (!is.null(sched) && nrow(sched) &&
         all(c("week", "gameday", "gametime") %in% names(sched))) {
+      if ("game_type" %in% names(sched)) sched <- sched[sched$game_type %in% "REG", , drop = FALSE]
       gt <- clean_chr(sched$gametime)
       gt[!nzchar(gt)] <- "00:00:00"
       short_time <- grepl("^\\d{1,2}:\\d{2}$", gt)
