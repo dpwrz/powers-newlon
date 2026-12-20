@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-19 15:59:01 UTC",
+  "generated_at": "2026-12-20 11:11:17 UTC",
   "model_version": "3.1",
   "status": "refreshed",
-  "refresh_reason": "future_context",
-  "stats_fingerprint": "36e69ea17ae7afe07571a7d356b88118",
-  "schedule_fingerprint": "b252b8c64c6a8dcbbf1e00f58b850d29",
-  "future_context_fingerprint": "18e858559786b917795492ceecab8ec2",
-  "public_fingerprint": "8bdbf0d46bbfc080b1076ca7b94574d7",
-  "completed_games": 209,
+  "refresh_reason": "completed_game",
+  "stats_fingerprint": "4960fd9135a5c690ad9b666a3ef4d39d",
+  "schedule_fingerprint": "873d90a7096a60caba6d31e9479b635c",
+  "future_context_fingerprint": "2643a6f26e33479c541707eaadd7d717",
+  "public_fingerprint": "a027e062da5060e9d481e26297072755",
+  "completed_games": 211,
   "latest_actual_week": 15,
   "projection_week": 15,
-  "current_stat_rows": 14476,
+  "current_stat_rows": 14612,
   "schedule_rows": 272
 }
