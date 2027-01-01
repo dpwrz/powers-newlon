@@ -165,3 +165,4 @@ generated_at,status,reason,completed_games,latest_actual_week,projection_week,du
 2026-12-29 19:09:36 +0000,refreshed,future_context,240,16,17,794.3
 2026-12-30 23:17:58 +0000,refreshed,future_context,240,16,17,791.1
 2026-12-31 19:06:14 +0000,refreshed,future_context,240,16,17,785.9
+2027-01-01 14:07:33 +0000,refreshed,completed_game,241,17,17,759.1
